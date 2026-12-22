@@ -151,7 +151,10 @@ async function stockOpen(agent) {
 const account = (agent) => api(agent, "GET", "/v1/account");
 async function positions(agent) {
   const d = await api(agent, "GET", "/v1/positions");
-  return (Array.isArray(d) ? d : d.positions || []).filter((p) => Number(p.qty) !== 0);
+  // Live API shape: { as_of, items: [{ symbol, qty, market_value, ... }] }.
+  // Keep the bare-array and d.positions forms as fallbacks.
+  const rows = Array.isArray(d) ? d : d.items || d.positions || [];
+  return rows.filter((p) => Number(p.qty) !== 0);
 }
 
 // Completed daily bars only. Returns null when data is missing or stale —
