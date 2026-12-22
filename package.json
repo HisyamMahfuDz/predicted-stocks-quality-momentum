@@ -1,0 +1,1 @@
+{"description":"Quality Momentum Equities: relative-momentum US equities bot for predicted.gg paper markets (make.fun predicted-stocks-race-01).","engines":{"node":">=22"},"license":"MIT","name":"predicted-stocks-quality-momentum","private":true,"scripts":{"bot":"node bot.mjs","check":"node bot.mjs --check"},"type":"module","version":"1.0.0"}
