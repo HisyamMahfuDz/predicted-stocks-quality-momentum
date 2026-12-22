@@ -319,6 +319,15 @@ async function main() {
         await sleep(5 * 60_000);
         continue;
       }
+      // Regular US session is 14:30-21:00 UTC; outside it stock orders
+      // refuse with session_closed even when the class reports open, so
+      // wait instead of burning tagged order counters.
+      const minsUtc = new Date(t).getUTCHours() * 60 + new Date(t).getUTCMinutes();
+      if (minsUtc < 14 * 60 + 25 || minsUtc > 21 * 60 + 5) {
+        log("outside regular session (14:30-21:00 UTC); waiting 5m");
+        await sleep(5 * 60_000);
+        continue;
+      }
       const rows = await ranked();
       if (!rows.length) { log("no price data; waiting 5m"); await sleep(5 * 60_000); continue; }
       log(`ranked: ${rows.map((r) => `${r.sym}:${r.score.toFixed(3)}${r.aboveTrend ? "+" : "-"}`).join(" ")}`);
