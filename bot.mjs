@@ -36,7 +36,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 
 const UNIVERSE = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL"];
 const WINDOW_END = Date.parse("2026-12-23T03:44:00Z");
-const FLATTEN_AT = WINDOW_END - 45 * 60_000;
+// Flatten 45 minutes before the last regular session inside the window
+// closes (2026-12-22 21:00Z), which is also well before the window end;
+// waiting until 45m before WINDOW_END would land after the close, when
+// stock orders refuse with session_closed and positions could not exit.
+const FLATTEN_AT = Date.parse("2026-12-22T20:15:00Z");
 const MAX_TOTAL_FRAC = 0.20; // never more than 20% of equity invested
 const MAX_NAME_FRAC = 0.06; // never more than 6% in one name
 const FRONTLOAD_FILLS = 12; // small tagged fills in the first open session
@@ -102,6 +106,11 @@ async function api(agent, method, path, body) {
     } catch (e) {
       log(`net error ${method} ${path}: ${e.message} (attempt ${attempt})`);
       await sleep(5_000 * attempt);
+      continue;
+    }
+    if (res.status === 503) {
+      log(`503 maintenance on ${method} ${path}; waiting 60s`);
+      await sleep(60_000);
       continue;
     }
     if (res.status === 429) {
@@ -208,7 +217,11 @@ async function frontLoad(agent, state, c8, rows) {
       saveState(state);
     } catch (e) {
       log(`front-load order failed: ${e.message}`);
-      if (e.status === 422) { await sleep(60_000); continue; }
+      // /v1/status can report the stock class open while the regular session
+      // is shut (orders then refuse with session_closed). Pause instead of
+      // burning order counters against a closed session; the main loop
+      // retries after its wait, so fills land in the next real session.
+      if (e.status === 422) return;
       throw e;
     }
     if (state.frontloadDone < FRONTLOAD_FILLS) await sleep(ORDER_GAP_MS);
