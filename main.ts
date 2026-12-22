@@ -1,4 +1,4 @@
-// Quality Momentum Equities — sandbox entrypoint (Node 22).
+// Momentum Equities — sandbox entrypoint (Node 22).
 // The live bot runs outside the sandbox (bot.mjs). In here we only hand the
 // bind receipt to the scorer: copy PREDICTED.json into the output folder.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
